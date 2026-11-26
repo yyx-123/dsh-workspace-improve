@@ -606,19 +606,38 @@ window.__ModuleLoader__.load({
 
     return {
       inject: ['slots', 'remote', 'locale', 'contextMenus', 'workspaces', 'sessions', 'uiSession'],
-      apply(ctx) {
+      // Installing has to finish before this fiber counts as loaded. The Remote
+      // mount and the namespace fiber both belong to it, so a fire-and-forget
+      // start lets a hot reload install the next instance while this one is
+      // still registering, and the Host then rejects the duplicate.
+      async apply(ctx) {
         const localeDisposer = ctx.locale.register(NS, dictionaries)
         const translate = ctx.locale.bind(NS)
-        let cancelled = false
+        let localeLive = true
         let namespaceFiber
         let remoteDisposer
         let trailingDisposer
         const localDisposers = []
+        // Belt and braces: an instance whose teardown never ran still owns Host
+        // registrations under these ids, and one duplicate used to take the row
+        // markers down with them. Retire whatever is left before registering.
+        const stale = globalThis.__dshWorkspaceImproveStale
+        if (Array.isArray(stale)) {
+          for (const dispose of stale.splice(0).reverse()) {
+            try { dispose() } catch { /* the previous instance may be partial */ }
+          }
+        }
+        globalThis.__dshWorkspaceImproveStale = localDisposers
         // Badges are rebuilt from the live snapshots; the preferences are read on
         // every paint so a settings change and a state change share one path.
         let badges = ''
         let refreshBadges
-        const paint = () => { style.textContent = presentationCss(prefs.getSnapshot()) + badges }
+        const paint = () => {
+          // A replacement drops the claimed sheet before this module loads, so a
+          // detached node is repaired here instead of painted into nothing.
+          if (!style.isConnected) document.head.appendChild(style)
+          style.textContent = presentationCss(prefs.getSnapshot()) + badges
+        }
         paint()
         // A colour or motion change has to rebuild the badges as well as the
         // stylesheet, so hand the notification to the Remote fiber once it exists.
@@ -643,61 +662,96 @@ window.__ModuleLoader__.load({
         const sectionToggle = createSectionToggle(translate)
         localDisposers.push(() => sectionToggle.dispose())
         sectionToggle.start()
-        ctx.effect(() => async () => {
-          cancelled = true
+        // One teardown for both paths: the fiber unloading, and an install that
+        // only settled after the fiber had already unloaded. Every handle is
+        // cleared before it is used, so a second call releases just what the
+        // first one could not have seen yet.
+        const teardown = async () => {
           refreshBadges = undefined
-          trailingDisposer?.()
-          localeDisposer()
+          if (globalThis.__dshWorkspaceImproveStale === localDisposers) globalThis.__dshWorkspaceImproveStale = undefined
+          const trailing = trailingDisposer
+          trailingDisposer = undefined
+          if (trailing !== undefined) trailing()
+          if (localeLive) {
+            localeLive = false
+            localeDisposer()
+          }
           for (const dispose of localDisposers.splice(0).reverse()) dispose()
-          if (namespaceFiber) await namespaceFiber.dispose()
-          if (remoteDisposer) await remoteDisposer()
+          const fiber = namespaceFiber
+          namespaceFiber = undefined
+          if (fiber !== undefined) await fiber.dispose()
+          const remote = remoteDisposer
+          remoteDisposer = undefined
+          if (remote !== undefined) await remote()
+        }
+        let unloaded = false
+        ctx.effect(() => async () => {
+          unloaded = true
+          await teardown()
         }, 'workspace-improve.presentation')
 
-        const activate = async () => {
-          remoteDisposer = await ctx.remote.$mount(contribution)
-          if (cancelled) return
-          namespaceFiber = await ctx.plugin({
+        try {
+          const unmount = await ctx.remote.$mount(contribution)
+          if (unloaded) {
+            await unmount()
+            return
+          }
+          remoteDisposer = unmount
+          namespaceFiber = ctx.plugin({
             name: 'workspace-improve:remote-namespace',
             inject: ['remote.workspaceImprove'],
             async apply(remoteCtx) {
               const host = remoteCtx.get('remote.workspaceImprove')
               const store = createMarkerStore(remoteApi(host))
-              await store.refresh()
-              if (cancelled) return
+              // The marker state is one sidebar feature among several; a Host that
+              // refuses to answer must not cost the row markers and the badges.
+              try {
+                await store.refresh()
+              } catch (error) {
+                console.warn('[workspace-improve] deferred state unavailable:', errorMessage(error))
+              }
+              if (unloaded) return
 
               localDisposers.push(ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
                 name: 'contextMenu.icon', key: DEFERRED_MENU_ID,
               }, DeferredIcon)))
 
-              localDisposers.push(ctx.contextMenus.register({
-                id: DEFERRED_MENU_ID, target: 'session', order: 170,
-                async resolve({ sessionId }, signal) {
-                  try {
-                    const state = await store.refresh()
-                    if (signal.aborted) return []
-                    const deferred = state.deferredSessionIds.includes(sessionId)
-                    return [{
-                      id: 'toggle', label: translate(deferred ? 'completeDeferred' : 'deferSession'),
-                      failureLabel: translate('sessionOperationFailed'),
-                      icon: { key: DEFERRED_MENU_ID },
-                      run: async () => {
-                        try {
-                          await store.setSessionDeferred(sessionId, !deferred)
-                          ctx.contextMenus.notify(translate(deferred ? 'deferredCompleted' : 'deferredMarked'), true)
-                        } catch (error) {
-                          ctx.contextMenus.notify(`${translate('sessionOperationFailed')}: ${errorMessage(error)}`, false)
-                          throw error
-                        }
-                      },
-                    }]
-                  } catch (error) {
-                    return [{
-                      id: 'unavailable', label: `${translate('unavailable')}: ${errorMessage(error)}`,
-                      disabled: true, icon: { key: DEFERRED_MENU_ID },
-                    }]
-                  }
-                },
-              }))
+              // A refused menu contribution must not abort the rest of the fiber:
+              // the entry costs one context-menu row, while aborting also removes
+              // the row markers and the folded badges.
+              try {
+                localDisposers.push(ctx.contextMenus.register({
+                  id: DEFERRED_MENU_ID, target: 'session', order: 170,
+                  async resolve({ sessionId }, signal) {
+                    try {
+                      const state = await store.refresh()
+                      if (signal.aborted) return []
+                      const deferred = state.deferredSessionIds.includes(sessionId)
+                      return [{
+                        id: 'toggle', label: translate(deferred ? 'completeDeferred' : 'deferSession'),
+                        failureLabel: translate('sessionOperationFailed'),
+                        icon: { key: DEFERRED_MENU_ID },
+                        run: async () => {
+                          try {
+                            await store.setSessionDeferred(sessionId, !deferred)
+                            ctx.contextMenus.notify(translate(deferred ? 'deferredCompleted' : 'deferredMarked'), true)
+                          } catch (error) {
+                            ctx.contextMenus.notify(`${translate('sessionOperationFailed')}: ${errorMessage(error)}`, false)
+                            throw error
+                          }
+                        },
+                      }]
+                    } catch (error) {
+                      return [{
+                        id: 'unavailable', label: `${translate('unavailable')}: ${errorMessage(error)}`,
+                        disabled: true, icon: { key: DEFERRED_MENU_ID },
+                      }]
+                    }
+                  },
+                }))
+              } catch (error) {
+                console.warn('[workspace-improve] session menu unavailable:', errorMessage(error))
+              }
 
               trailingDisposer = ctx.slots.inject('sidebar.session.row.trailing', () => ctx.slots.register({
                 name: 'sidebar.session.row.trailing', id: 'workspace-improve-state', order: 40,
@@ -705,13 +759,13 @@ window.__ModuleLoader__.load({
               }, SessionDecoration))
 
               const updateStyle = () => {
-                if (cancelled) return
+                if (unloaded) return
                 badges = workspaceStatusCss(
                   ctx.workspaces.list.getSnapshot(),
                   ctx.sessions.list.getSnapshot(),
                   store.getSnapshot().deferredSessionIds,
                   ctx.uiSession.sessionStatus.getSnapshot(),
-                  prefs.getSnapshot().completedColor,
+                  colorValue(prefs.getSnapshot().completedColor),
                   prefs.getSnapshot().runningAnimation !== false,
                 )
                 paint()
@@ -726,10 +780,16 @@ window.__ModuleLoader__.load({
               updateStyle()
             },
           })
+          // ctx.plugin() hands back the fiber itself rather than a promise, so a
+          // missing await here would report success before the slots exist.
+          await namespaceFiber.await()
+        } catch (error) {
+          if (!unloaded) ctx.contextMenus.notify(`工作区展示优化加载失败 / Workspace presentation failed: ${errorMessage(error)}`, false)
+        } finally {
+          // A teardown that raced the mount released whatever existed then; this
+          // covers anything it could not have seen yet.
+          if (unloaded) await teardown()
         }
-        activate().catch(error => {
-          if (!cancelled) ctx.contextMenus.notify(`工作区展示优化加载失败 / Workspace presentation failed: ${errorMessage(error)}`, false)
-        })
       },
     }
   },

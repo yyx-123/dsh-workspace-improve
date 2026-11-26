@@ -37,7 +37,13 @@ test('Client keeps the built-in Workspace browser and has no grouping UI', () =>
   assert.match(client, /data-sidebar-workspace-header/)
   assert.match(client, /inject:\s*\['slots', 'remote', 'locale', 'contextMenus', 'workspaces', 'sessions', 'uiSession'\]/)
   assert.match(client, /inject:\s*\['remote\.workspaceImprove'\]/)
-  assert.match(client, /await namespaceFiber\.dispose\(\)/)
+  // Startup is awaited: the Remote mount and the namespace fiber both belong to
+  // this fiber, so reporting "loaded" before they exist lets a hot reload install
+  // the next instance on top of this one and collide on the Host registries.
+  assert.match(client, /async apply\(ctx\)/)
+  assert.match(client, /await ctx\.remote\.\$mount\(contribution\)/)
+  assert.match(client, /await namespaceFiber\.await\(\)/)
+  assert.match(client, /await fiber\.dispose\(\)/)
   assert.match(client, /localeDisposer\(\)/)
   assert.doesNotMatch(client, /WI2?_(?:START|RENDER|ERROR)|BrowserBoundary|GuardedBrowser|if \(false\)/)
 })
