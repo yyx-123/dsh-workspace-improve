@@ -78,14 +78,14 @@
     "typography"
   ],
   "license": "MIT",
-  "author": "yaoyuxuan02",
-  "homepage": "https://github.com/yaoyuxuan02/dsh-workspace-improve#readme",
+  "author": "yyx-123",
+  "homepage": "https://github.com/yyx-123/dsh-workspace-improve#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yaoyuxuan02/dsh-workspace-improve.git"
+    "url": "git+https://github.com/yyx-123/dsh-workspace-improve.git"
   },
   "bugs": {
-    "url": "https://github.com/yaoyuxuan02/dsh-workspace-improve/issues"
+    "url": "https://github.com/yyx-123/dsh-workspace-improve/issues"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.1.0",

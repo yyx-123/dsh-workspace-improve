@@ -27,11 +27,11 @@ npm 发布不是硬性门槛：没有 npm 版本的条目仍然列出，只是�
 
 ### 1. 建公开 GitHub 仓库
 
-仓库本地已经 `git init` 并完成首个提交（分支 `main`）。在 GitHub 新建公开仓库 `dsh-workspace-improve`（所有者按你的账号，`package.json` 的 `repository`/`homepage`/`bugs` 现在写的是 `yaoyuxuan02`，如用别的组织请同步修改），然后：
+仓库本地已经 `git init` 并完成首个提交（分支 `main`），`package.json` 的 `repository`/`homepage`/`bugs` 与 LICENSE 都已指向 `yyx-123`。在 GitHub 用 `yyx-123` 新建公开仓库 `dsh-workspace-improve`（不要勾选自动生成 README），然后：
 
 ```bash
 cd /Users/yyx/IdeaProjects/dsh-workspace-improve
-git remote add origin git@github.com:yaoyuxuan02/dsh-workspace-improve.git
+git remote add origin git@github.com:yyx-123/dsh-workspace-improve.git
 git push -u origin main
 ```
 
@@ -56,16 +56,16 @@ npm view dsh-workspace-improve version   # 断言发布成功
 
 Fork `https://github.com/awesome-dsh-plugin/awesome-dsh-plugin`，新增一个文件：
 
-`data/plugins/yaoyuxuan02__dsh-workspace-improve.yml`
+`data/plugins/yyx-123__dsh-workspace-improve.yml`
 
 ```yaml
-url: https://github.com/yaoyuxuan02/dsh-workspace-improve
-name: yaoyuxuan02/dsh-workspace-improve
+url: https://github.com/yyx-123/dsh-workspace-improve
+name: yyx-123/dsh-workspace-improve
 category: ui
 description:
   en: Refines the DSH sidebar with workspace typography, configurable completed and running Session styles, an expand-all control, and persistent deferred Session markers.
   zh: 优化 DSH 侧边栏：工作区字形层级、可配置的完成态与进行中样式、一键展开/收起全部工作区，以及持久化的「稍后处理」标记。
-icon: https://raw.githubusercontent.com/yaoyuxuan02/dsh-workspace-improve/main/assets/icon-512.png
+icon: https://raw.githubusercontent.com/yyx-123/dsh-workspace-improve/main/assets/icon-512.png
 ```
 
 注意：
@@ -82,7 +82,7 @@ icon: https://raw.githubusercontent.com/yaoyuxuan02/dsh-workspace-improve/main/a
 npm ci && node scripts/generate-readme.mjs
 ```
 
-然后提交 PR，标题例如 `Add yaoyuxuan02/dsh-workspace-improve`。CI 会校验 manifest、仓库年龄、文件名与描述格式，维护者再读一遍仓库决定是否合并。合并后目录重新生成，通常一天内出现在市场里。
+然后提交 PR，标题例如 `Add yyx-123/dsh-workspace-improve`。CI 会校验 manifest、仓库年龄、文件名与描述格式，维护者再读一遍仓库决定是否合并。合并后目录重新生成，通常一天内出现在市场里。
 
 ## 三、发布后验证
 
