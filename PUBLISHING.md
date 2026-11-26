@@ -16,16 +16,16 @@
 | --- | --- | --- |
 | `dsh.bundle` manifest | `package.json` 里必须有 `dsh.bundle`（只有 `dsh.client` 不可安装） | ✅ `dsh.bundle.patch` 指向 `cordis.patch.yml` |
 | 真实可用的代码 | 占位仓库 / 纯 README 不收 | ✅ |
-| 仓库创建满 1 天 | CI 自动检查 | ⬜ 尚未创建 |
+| 仓库创建满 1 天 | CI 自动检查 | ✅ 2026-11-26 17:26 创建（24 小时门禁到 2026-11-27 17:26 解除） |
 | 活跃维护 | 长期停更会被移除 | ✅ |
-| `dsh-plugin` topic | 仓库需打上该 topic | ⬜ 尚未创建 |
+| `dsh-plugin` topic | 仓库需打上该 topic | ✅ `dsh-plugin`、`dsh` |
 | 描述属实 | 按代码核对，夸大是打回主因 | ✅ |
 
-npm 发布不是硬性门槛：没有 npm 版本的条目仍然列出，只是安装命令退化为 GitHub 源；发布后会获得一键安装与版本更新能力。建议发布。
+npm 发布不是硬性门槛：没有 npm 版本的条目仍然列出，只是安装命令退化为 GitHub 源；发布后会获得一键安装与版本更新能力。首个版本 [`dsh-workspace-improve@2.0.0`](https://www.npmjs.com/package/dsh-workspace-improve) 已发布，`dsh plugin add dsh-workspace-improve` 可直接安装。
 
-## 二、需要完成的三步
+## 二、三步操作（1、2 已完成，3 待执行）
 
-### 1. 建公开 GitHub 仓库
+### 1. 建公开 GitHub 仓库（已完成）
 
 仓库本地已经 `git init` 并完成首个提交（分支 `main`），`package.json` 的 `repository`/`homepage`/`bugs` 与 LICENSE 都已指向 `yyx-123`。在 GitHub 用 `yyx-123` 新建公开仓库 `dsh-workspace-improve`（不要勾选自动生成 README），然后：
 
@@ -39,16 +39,20 @@ git push -u origin main
 
 > 创建时间必须满 24 小时才能过 CI。今天建仓、明天提 PR 是最快的节奏。
 
-### 2. 发布 npm 包（推荐）
+### 2. 发布 npm 包（已完成，首个版本 2.0.0）
+
+首个版本已发布：<https://www.npmjs.com/package/dsh-workspace-improve>（`latest` = `2.0.0`，13 个文件、22.4 kB、解包 67.5 kB）。
 
 ```bash
 cd /Users/yyx/IdeaProjects/dsh-workspace-improve
-npm login                 # 需要 npm 账号；当前 ~/.npmrc 只有 prefix，没有 token
-npm publish --access public
-npm view dsh-workspace-improve version   # 断言发布成功
+npm publish --access public            # 未开 2FA 会被 E403 拒绝
+npm view dsh-workspace-improve version # 只看 metadata，不代表 tarball 可下载
 ```
 
-发布内容（`npm pack --dry-run`）：13 个文件、约 21 kB，包含 `client.js`、宿主侧 `index.js`/`store.js`/`typert.js`、`cordis.patch.yml`、`icon.svg`、双语 README、CHANGELOG、LICENSE 与 `locale/`。
+两个已经踩过的坑，下次照抄：
+
+- **2FA**：npm 现在要求发布必须满足 2FA。用 `npm publish --otp=<6 位码>`，或使用勾选 **Bypass two-factor authentication (2FA)** 的 Granular Access Token（`Packages and scopes → Read and write (publish and stage)`，`Organizations → No access`）。发布时把 token 写进一次性 `--userconfig` 文件，用完删除，不要落到 `~/.npmrc`。
+- **异步落库**：`PUT` 返回 **202**，包名先出现一个 `0.0.0-stage` 占位版本；真实版本的 tarball 约 3–5 分钟后才返回 200。判断是否真的可安装，用 `curl -s -o /dev/null -w '%{http_code}' https://registry.npmjs.org/dsh-workspace-improve/-/dsh-workspace-improve-2.0.0.tgz`，而不是只看 `npm view`。
 
 改动代码后升级 `version` 再发布；DSH 的市场用版本号判断可升级。
 
