@@ -47,6 +47,14 @@ test('regenerating CSS follows running to completed transitions and marker remov
   assert.match(running, /wi-workspace-spin/)
   assert.doesNotMatch(running, /--dsw-alias-state-success-primary/)
 
+  // One preference turns off both kinds of running motion.
+  const still = workspaceStatusCss(workspaces(), sessions, [], new Map([
+    ['fork', { running: true, completionUnread: false }],
+  ]), undefined, false)
+  assert.doesNotMatch(still, /animation:wi-workspace-spin/)
+  assert.doesNotMatch(still, /prefers-reduced-motion/)
+  assert.match(still, /border-radius:50%/)
+
   const completed = workspaceStatusCss(workspaces(), sessions, [], new Map([
     ['fork', { running: false, completionUnread: true }],
   ]))

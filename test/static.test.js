@@ -73,6 +73,9 @@ test('presentation preferences stay in the Web client and open from Settings', (
   assert.match(client, /ctx\.slots\.inject\('settings\.section\.icon'/)
   assert.match(client, /name: 'settings\.section', id: 'workspace-improve'/)
   assert.match(client, /function WorkspaceImproveSettings/)
+  // A preference change repaints the folded-workspace badges, not only the sheet.
+  assert.match(client, /if \(refreshBadges === undefined\) paint\(\)/)
+  assert.match(client, /refreshBadges = updateStyle/)
   // The Host contract is untouched: no preference key travels over the Remote.
   for (const source of [host, typert, store]) {
     assert.doesNotMatch(source, /completedColor|runningAnimation|completedBold/)

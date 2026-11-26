@@ -35,7 +35,7 @@ window.__ModuleLoader__.load({
         color_neutral: '中性灰', color_custom: '自定义颜色',
         previewLabel: '预览', previewTitle: '商家主数据同步排查',
         completedBold: '完成态加粗', completedBoldHint: '关闭后已完成的会话标题不再加粗。',
-        runningAnimation: '进行中动效', runningAnimationHint: '关闭后进行中的会话标题显示静态下划线。',
+        runningAnimation: '进行中动效', runningAnimationHint: '关闭后进行中的会话标题与折叠徽标都不再滚动。',
         resetPrefs: '恢复默认',
       },
       en: {
@@ -49,7 +49,7 @@ window.__ModuleLoader__.load({
         color_neutral: 'Neutral grey', color_custom: 'Custom color',
         previewLabel: 'Preview', previewTitle: 'Merchant master data sync check',
         completedBold: 'Bold completed titles', completedBoldHint: 'Turn off to keep completed Session titles at regular weight.',
-        runningAnimation: 'Running animation', runningAnimationHint: 'Turn off for a static underline on running Sessions.',
+        runningAnimation: 'Running animation', runningAnimationHint: 'Turn off to keep running titles and folded-workspace badges still.',
         resetPrefs: 'Restore defaults',
       },
     }
@@ -298,7 +298,7 @@ window.__ModuleLoader__.load({
     // Native Workspace rows expose aria-expanded. These CSS-only badges appear
     // only while that row is collapsed and disappear as soon as it expands.
     function workspaceStatusCss(workspaceSnapshot, sessionSnapshot, deferredSessionIds, statusSnapshot,
-      completedColor = 'var(--dsw-alias-state-success-primary)') {
+      completedColor = 'var(--dsw-alias-state-success-primary)', runningAnimation = true) {
       const archived = new Set(workspaceSnapshot.archivedSessionIds || [])
       const deferred = new Set(deferredSessionIds)
       const byId = sessionSnapshot.byId || {}
@@ -324,8 +324,11 @@ window.__ModuleLoader__.load({
           const right = 8 + index * 22
           css += `${selector}{content:'';position:absolute;z-index:1;top:50%;right:${right}px;pointer-events:none;box-sizing:border-box;`
           if (kind === 'running') {
-            css += `width:12px;height:12px;margin-top:-7px;border:2px solid var(--dsw-alias-brand-primary);border-top-color:transparent;border-radius:50%;animation:wi-workspace-spin .9s linear infinite}\n`
-            css += `@media(prefers-reduced-motion:reduce){${selector}{animation:none}}\n`
+            // The ring is the same "still running" motion as the row underline,
+            // so one preference governs both.
+            css += `width:12px;height:12px;margin-top:-7px;border:2px solid var(--dsw-alias-brand-primary);border-top-color:transparent;border-radius:50%`
+            css += `${runningAnimation ? ';animation:wi-workspace-spin .9s linear infinite' : ''}}\n`
+            if (runningAnimation) css += `@media(prefers-reduced-motion:reduce){${selector}{animation:none}}\n`
           } else if (kind === 'deferred') {
             css += `content:'◷';width:18px;height:20px;margin-top:-10px;color:var(--dsw-alias-state-warn-primary);font-size:18px;font-weight:600;line-height:20px;text-align:center}\n`
           } else {
@@ -614,9 +617,15 @@ window.__ModuleLoader__.load({
         // Badges are rebuilt from the live snapshots; the preferences are read on
         // every paint so a settings change and a state change share one path.
         let badges = ''
+        let refreshBadges
         const paint = () => { style.textContent = presentationCss(prefs.getSnapshot()) + badges }
         paint()
-        localDisposers.push(prefs.subscribe(paint))
+        // A colour or motion change has to rebuild the badges as well as the
+        // stylesheet, so hand the notification to the Remote fiber once it exists.
+        localDisposers.push(prefs.subscribe(() => {
+          if (refreshBadges === undefined) paint()
+          else refreshBadges()
+        }))
         localDisposers.push(() => { style.textContent = '' })
         // A settings page of our own: these options only repaint the sidebar, so
         // they do not need a Host Config entry or a restart.
@@ -636,6 +645,7 @@ window.__ModuleLoader__.load({
         sectionToggle.start()
         ctx.effect(() => async () => {
           cancelled = true
+          refreshBadges = undefined
           trailingDisposer?.()
           localeDisposer()
           for (const dispose of localDisposers.splice(0).reverse()) dispose()
@@ -702,9 +712,11 @@ window.__ModuleLoader__.load({
                   store.getSnapshot().deferredSessionIds,
                   ctx.uiSession.sessionStatus.getSnapshot(),
                   prefs.getSnapshot().completedColor,
+                  prefs.getSnapshot().runningAnimation !== false,
                 )
                 paint()
               }
+              refreshBadges = updateStyle
               localDisposers.push(
                 store.subscribe(updateStyle),
                 ctx.workspaces.list.subscribe(updateStyle),

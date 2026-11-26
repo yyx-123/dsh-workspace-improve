@@ -27,7 +27,7 @@ Settings gains a **工作区展示** / Workspace presentation section that adjus
 
 - **Completed color**: five theme presets (success green, brand blue, business purple, warning orange, neutral gray) or any color through the last swatch. Presets reference theme variables, so they keep their meaning across themes and light/dark mode; only a custom color is stored as a fixed hex value.
 - **Completed weight**: turn it off and finished Session titles change color only.
-- **Running animation**: turn it off and running titles use a static underline instead of the moving one.
+- **Running animation**: turn it off and running titles use a static underline instead of the moving one, and the ring on a folded workspace stops spinning.
 - **Reset**: restore the success color, bold weight and animation in one click.
 
 Changes take effect immediately and are written to browser `localStorage` under `dsh-workspace-improve:prefs`. They never travel through the Host and need no restart. If storage is disabled or full, the values still apply for the current session.
