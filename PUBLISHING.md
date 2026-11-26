@@ -99,6 +99,6 @@ PATH="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runt
 
 ## 四、后续版本注意
 
-- 每次发布前跑 `npm run check && npm test`（当前 32 个用例）。
+- 每次发布前跑 `npm run check && npm test`（当前 36 个用例）。
 - 修改 `engines.dsh` 要实际验证新宿主版本，`verify.js` 一旦发现该字段就忽略 peer 依赖，范围写宽了不会报错，只会静默跑不起来。
 - 市场卡片使用 GitHub 上的**位图**图标（png/jpg/jpeg/webp），矢量 SVG 不收。仓库里的 `icon.svg` 只用于 DSH 插件详情页；市场卡片用 `assets/icon-512.png`（由 `icon.svg` 等比放大加浅底，512×512），yml 里的 `icon:` 已指向它的 raw 地址。改了图标记得同步这张 png。
