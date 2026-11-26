@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Workspace and Session status",
+    "description": "Keep 15px semibold Workspace names, deferred Session markers with a matching context-menu icon, green completed titles, and running underlines; show live completed, deferred, and running badges on collapsed Workspaces, and add one header button that expands or collapses every Workspace at once without Workspace grouping."
+  }
+}

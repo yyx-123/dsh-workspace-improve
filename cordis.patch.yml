@@ -1,0 +1,4 @@
+# Register only this bundle's Host service and Client entry.
+- insert:
+    - id: dsh-workspace-improve
+      name: 'dsh-workspace-improve'

@@ -1,0 +1,94 @@
+{
+  "name": "dsh-workspace-improve",
+  "version": "2.0.0",
+  "description": "Improve Workspace typography, Session status visibility, and persistent deferred Session markers.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./client.js": "./client.js",
+    "./index.js": "./index.js",
+    "./store.js": "./store.js",
+    "./typert": "./typert.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "store.js",
+    "typert.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "locale"
+  ],
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check store.js && node --check typert.js && node --check client.js",
+    "test": "node --test --test-timeout=10000 test/*.test.js"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "icon": "./icon.svg",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-typert-protocol": "^0.2.2-rc.5"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "workspace",
+    "sidebar",
+    "session-status",
+    "typography"
+  ],
+  "license": "MIT",
+  "author": "yaoyuxuan02",
+  "homepage": "https://github.com/yaoyuxuan02/dsh-workspace-improve#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yaoyuxuan02/dsh-workspace-improve.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yaoyuxuan02/dsh-workspace-improve/issues"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.5"
+  }
+}
