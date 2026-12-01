@@ -4,6 +4,24 @@
 
 A DSH plugin that only improves how the existing sidebar presents workspaces and Sessions. It keeps the native workspace list and the native collapse behavior: there is no workspace grouping, no group management, and no group-level collapsing.
 
+## Screenshots
+
+Completed Sessions use the success color, a running Session carries the moving underline, and a Session marked as pending shows the amber `◷` at the trailing edge:
+
+![Session states](assets/screenshots/01-sidebar-states.png)
+
+Collapsed workspaces keep the same information as markers beside the title — a green dot for unviewed completions, a spinning ring for a running Session, and `◷` for a pending one:
+
+![Collapsed workspace status](assets/screenshots/02-collapsed-status.png)
+
+Right-click a Session and choose **稍后处理**; the menu entry carries the same clock glyph as the row marker:
+
+![Mark a Session as pending](assets/screenshots/03-deferred-menu.png)
+
+Settings → **工作区展示** controls the completed color, the bold weight, and the running animation:
+
+![Preferences](assets/screenshots/04-settings.png)
+
 ## Install
 
 Search for `dsh-workspace-improve` under **Plugins → Add plugin**, or run:
