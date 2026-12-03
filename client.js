@@ -295,6 +295,12 @@ window.__ModuleLoader__.load({
       })
     }
 
+    // A completion belongs to the Session's own main Agent, never to one of its
+    // subagents. Require an explicit stop: an unknown running state is not done.
+    function isMainAgentCompletion(status) {
+      return status?.running === false && !status?.pendingInteraction && status?.completionUnread === true
+    }
+
     // Native Workspace rows expose aria-expanded. These CSS-only badges appear
     // only while that row is collapsed and disappear as soon as it expands.
     function workspaceStatusCss(workspaceSnapshot, sessionSnapshot, deferredSessionIds, statusSnapshot,
@@ -309,7 +315,7 @@ window.__ModuleLoader__.load({
           if (deferred.has(sessionId)) flags.deferred = true
           const status = statusSnapshot.get(sessionId)
           if (status?.running === true) flags.running = true
-          else if (!status?.pendingInteraction && status?.completionUnread === true) flags.completed = true
+          else if (isMainAgentCompletion(status)) flags.completed = true
         }
         const badges = ['running', 'deferred', 'completed'].filter(kind => flags[kind])
         if (!badges.length) continue
@@ -349,12 +355,15 @@ window.__ModuleLoader__.load({
       return expandedStates.some(state => state !== true)
     }
 
-    function SessionDecoration({ sessionId, useSessionStatus, store, t }) {
+    function SessionDecoration({ sessionId, useSessionStatus, sessionList, store, t }) {
       useSyncExternalStore(store.subscribe, store.getSnapshot)
+      const sessionSnapshot = useSyncExternalStore(sessionList.subscribe, sessionList.getSnapshot)
       const status = useSessionStatus(snapshot => snapshot.get(sessionId))
       const deferred = store.getSnapshot().deferredSessionIds.includes(sessionId)
-      const running = status?.running === true
-      const completed = !running && !status?.pendingInteraction && status?.completionUnread === true
+      const session = sessionSnapshot.byId[sessionId]
+      const mainAgent = session !== undefined && session.origin !== 'subagent'
+      const running = mainAgent && status?.running === true
+      const completed = mainAgent && isMainAgentCompletion(status)
       return h('span', {
         className: `wi-session-decoration${running ? ' wi-session-running' : ''}${completed ? ' wi-session-completed' : ''}${deferred ? ' wi-session-deferred' : ''}`,
         title: deferred ? t('deferred') : undefined,
@@ -755,7 +764,7 @@ window.__ModuleLoader__.load({
 
               trailingDisposer = ctx.slots.inject('sidebar.session.row.trailing', () => ctx.slots.register({
                 name: 'sidebar.session.row.trailing', id: 'workspace-improve-state', order: 40,
-                locale: NS, inject: () => ({ store }),
+                locale: NS, inject: () => ({ store, sessionList: ctx.sessions.list }),
               }, SessionDecoration))
 
               const updateStyle = () => {

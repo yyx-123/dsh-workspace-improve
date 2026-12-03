@@ -64,6 +64,13 @@ test('regenerating CSS follows running to completed transitions and marker remov
   assert.equal(workspaceStatusCss(workspaces(), sessions, [], new Map()), '')
 })
 
+test('an unknown running state never creates a completed Workspace badge', () => {
+  const css = workspaceStatusCss(workspaces(), sessions, [], new Map([
+    ['done', { completionUnread: true }],
+  ]))
+  assert.equal(css, '')
+})
+
 test('archived, blank and pending-interaction Sessions do not create stale badges', () => {
   const snapshot = {
     items: [{ workspaceId: 'workspace-a', sessionIds: ['archived', 'blank', 'pending'] }],

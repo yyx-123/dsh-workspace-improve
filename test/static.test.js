@@ -56,6 +56,7 @@ test('Workspace typography and Session title optimizations are preserved', () =>
   assert.match(client, /font-size:18px;font-weight:600;line-height:20px/)
   assert.match(client, /prefers-reduced-motion:reduce/)
   assert.match(client, /useSessionStatus\(snapshot => snapshot\.get\(sessionId\)\)/)
+  assert.match(client, /inject: \(\) => \(\{ store, sessionList: ctx\.sessions\.list \}\)/)
   assert.match(client, /store\.setSessionDeferred\(sessionId, !deferred\)/)
 })
 

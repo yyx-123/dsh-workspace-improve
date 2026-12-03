@@ -82,7 +82,7 @@ function createHarness(options = {}) {
   const slots = []
   const notifications = []
   const effects = []
-  const statuses = options.statuses || new Map([['s1', { completionUnread: true }]])
+  const statuses = options.statuses || new Map([['s1', { running: false, completionUnread: true }]])
   const subscribe = () => () => {}
   const state = { version: 2, deferredSessionIds: options.deferred || [] }
   const host = {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 — 2026-12-03
+
+- Restrict running and completed Session title decorations to the Session's own main Agent, excluding subagent Sessions.
+- Require an explicit main-Agent stop before showing completed titles or collapsed Workspace completion badges; unknown running states no longer count as completed.
+
 ## 2.0.0 — 2026-11-26
 
 - Add a **Workspace presentation** settings section: completed color (five theme presets plus a custom picker), completed weight, and the running-title animation. Preferences live in `localStorage`, apply immediately and survive reloads.
