@@ -102,7 +102,7 @@ test('Client uses only verified theme tokens', () => {
 })
 
 test('release metadata and storage contain no grouping or destructive behavior', () => {
-  assert.equal(manifest.version, '2.0.0')
+  assert.equal(manifest.version, '2.0.1')
   assert.ok(!manifest.keywords.includes('groups'))
   assert.ok(!manifest.files.includes('order.js'))
   assert.doesNotMatch(host, /workspaceRegistry|activation\.json|writeFileSync|clientModules\.graph|syncWorkspaceOrder/)
