@@ -60,7 +60,7 @@ When a workspace is collapsed with the native control, the plugin shows status m
 
 The markers can appear together and are hidden while the workspace is expanded. The plugin subscribes to the public `uiSession.sessionStatus`, the Workspace/Session lists and the persisted marker state, so the indicators update as runs finish, completion-unread appears, or a marker is cleared.
 
-Only Sessions that the sidebar actually renders as rows are counted. Subagent Sessions (`origin: 'subagent'`) have no row of their own and their completion-unread flag is never cleared by a row, so they are excluded; archived, blank draft, and waiting-for-interaction Sessions do not produce markers either.
+Only Sessions that the sidebar actually renders as rows are counted. Subagent Sessions (`origin: 'subagent'`) and side conversations (`origin: 'side'`) have no row of their own and their completion-unread flag is never cleared by a row, so they are excluded; a rewind child (`origin: 'rewind'`) does own a row and is counted. Archived, blank draft, and waiting-for-interaction Sessions do not produce markers either.
 
 ## Expand / collapse all workspaces
 
@@ -73,7 +73,7 @@ The button keeps no second copy of the expansion state: it clicks the native wor
 
 ## Compatibility
 
-Supported DSH versions: `0.2.2-rc.5` and later `0.2.x` releases (`< 0.3.0`).
+Supported DSH versions: `>=0.2.2-rc.5`, with no upper bound; verified on `0.2.2-rc.5` and `0.3.0-rc.1`.
 
 The plugin **does not replace** `sidebar`, `sidebar.workspaces` or any built-in child slot, and it adds no workspace-group settings page, group menu, ordering or group-collapse event. The native workspace search, directory picker, workspace/Session menus, Session row extensions and hover cards keep rendering through DSH itself.
 

@@ -101,7 +101,7 @@ PATH="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runt
   plugin --profile desktop add dsh-workspace-improve
 ```
 
-3. **兼容性**：dshmarket 的 `verify.js` 会把插件判为 live / broken / incompatible / restart。本仓库 `engines.dsh` 为 `>=0.2.2-rc.5 <0.3.0-0`，宿主升级到 `0.3.x` 之前不会被判不兼容；到 `0.3` 时需要先发布适配版本。
+3. **兼容性**：dshmarket 的 `verify.js` 会把插件判为 live / broken / incompatible / restart。本仓库 `engines.dsh` 为 `>=0.2.2-rc.5`（不设上界），宿主升级不会被判不兼容；升级后仍要实际验证一次。
 
 ## 四、市场详情页截图
 
@@ -125,6 +125,6 @@ PATH="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runt
 
 ## 五、后续版本注意
 
-- 每次发布前跑 `npm run check && npm test`（当前 36 个用例）。
-- 修改 `engines.dsh` 要实际验证新宿主版本，`verify.js` 一旦发现该字段就忽略 peer 依赖，范围写宽了不会报错，只会静默跑不起来。
+- 每次发布前跑 `npm run check && npm test`（当前 45 个用例）。
+- 修改 `engines.dsh` 要实际验证新宿主版本：有该字段时 DSH 只看它、忽略 peer 依赖；没有该字段时会检查所有 `@deepseek-ai/dsh*` peer（本仓库 typert peer 为 `>=0.2.2-rc.5`）。范围写宽了不会报错，只会静默跑不起来。
 - 市场卡片使用 GitHub 上的**位图**图标（png/jpg/jpeg/webp），矢量 SVG 不收。仓库里的 `icon.svg` 只用于 DSH 插件详情页；市场卡片用 `assets/icon-512.png`（由 `icon.svg` 等比放大加浅底，512×512），yml 里的 `icon:` 已指向它的 raw 地址。改了图标记得同步这张 png。

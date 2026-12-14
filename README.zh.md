@@ -60,7 +60,7 @@ dsh plugin add dsh-workspace-improve
 
 这些标记可以同时出现；工作区展开时自动隐藏。插件订阅公开的 `uiSession.sessionStatus`、Workspace/Session 列表和持久化标记状态，因此运行结束、产生未读完成状态或取消稍后处理标记后，折叠工作区的标识会自动更新。
 
-标记只统计侧边栏真正展示为行的 Session：子智能体（`origin: 'subagent'`）Session 没有自己的行，它的“已完成未查看”标记也不会被任何行清除（后台评审会持续产生这类 Session），因此不计入；已归档、空白草稿和等待交互的 Session 同样不产生标记。
+标记只统计侧边栏真正展示为行的 Session：子智能体（`origin: 'subagent'`）Session 和侧边会话（`origin: 'side'`）没有自己的行，它们的“已完成未查看”标记也不会被任何行清除（后台评审会持续产生这类 Session），因此不计入；回退子会话（`origin: 'rewind'`）有自己的行，计入。已归档、空白草稿和等待交互的 Session 同样不产生标记。
 
 ## 一键展开 / 收起全部工作区
 
@@ -73,7 +73,7 @@ dsh plugin add dsh-workspace-improve
 
 ## 兼容性设计
 
-适用版本：DSH `0.2.2-rc.5` 及后续 `0.2.x` 版本（`< 0.3.0`）。
+适用版本：DSH `>=0.2.2-rc.5`，不设上界；已在 `0.2.2-rc.5` 与 `0.3.0-rc.1` 上验证。
 
 插件**不替换** `sidebar`、`sidebar.workspaces` 或任何内置子扩展槽，也不添加工作区分组设置页、工作区分组菜单、排序或分组折叠事件。原工作区搜索、目录选择、工作区/Session 菜单、Session 行扩展和悬停卡继续由 DSH 自己渲染。
 

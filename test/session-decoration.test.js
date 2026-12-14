@@ -16,6 +16,7 @@ const sessionSnapshot = {
   byId: {
     main: { id: 'main' },
     child: { id: 'child', origin: 'subagent', parentSessionId: 'main' },
+    side: { id: 'side', origin: 'side', parentSessionId: 'main' },
   },
 }
 const subscribe = () => () => {}
@@ -52,6 +53,18 @@ test('subagent running and completion states do not decorate its own title', () 
 
   const running = render('child', new Map([
     ['child', { running: true, completionUnread: false }],
+  ]))
+  assert.equal(running, 'wi-session-decoration')
+})
+
+test('side conversation running and completion states do not decorate a title', () => {
+  const completed = render('side', new Map([
+    ['side', { running: false, completionUnread: true }],
+  ]))
+  assert.equal(completed, 'wi-session-decoration')
+
+  const running = render('side', new Map([
+    ['side', { running: true, completionUnread: false }],
   ]))
   assert.equal(running, 'wi-session-decoration')
 })

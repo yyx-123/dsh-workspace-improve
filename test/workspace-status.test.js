@@ -90,7 +90,8 @@ test('archived, blank and pending-interaction Sessions do not create stale badge
 })
 
 // A subagent Session has no row of its own: the browser never shows its
-// completion, and nothing but its own row could ever clear the flag.
+// completion, and nothing but its own row could ever clear the flag. A side
+// conversation has no row either.
 test('subagent Sessions and unknown ids never raise a Workspace badge', () => {
   const css = workspaceStatusCss(workspaces(), sessions, ['review'], new Map([
     ['review', { running: false, completionUnread: true }],
@@ -100,6 +101,17 @@ test('subagent Sessions and unknown ids never raise a Workspace badge', () => {
 
   assert.equal(workspaceStatusCss(workspaces(), sessions, [], new Map([
     ['review', { running: true }],
+  ])), '')
+})
+
+test('side conversations never raise a Workspace badge', () => {
+  const snapshot = { items: [{ workspaceId: 'workspace-a', sessionIds: ['side'] }], archivedSessionIds: [] }
+  const byId = { side: { id: 'side', origin: 'side', parentSessionId: 'done' } }
+  assert.equal(workspaceStatusCss(snapshot, { byId }, ['side'], new Map([
+    ['side', { running: false, completionUnread: true }],
+  ])), '')
+  assert.equal(workspaceStatusCss(snapshot, { byId }, [], new Map([
+    ['side', { running: true }],
   ])), '')
 })
 

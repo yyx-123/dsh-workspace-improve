@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.2 — 2026-12-14
+
+- Declare DSH `>=0.2.2-rc.5` with no upper bound (verified on `0.3.0-rc.1`), and widen the `cordis` and `dsh-typert-protocol` peer ranges to match.
+- Keep working across the `uiSession.sessionStatus` change in `0.3.0-rc.1`, where it became a nested Cordis service: a direct read now throws without an inject, while a hard inject would keep the Client fiber pending forever on `0.2.x`. The plugin takes the service when it is already active and otherwise waits for it with a child fiber.
+- Exclude side conversations (`origin: 'side'`) from row decorations and collapsed Workspace badges, like subagent Sessions.
+
 ## 2.0.1 — 2026-12-03
 
 - Restrict running and completed Session title decorations to the Session's own main Agent, excluding subagent Sessions.

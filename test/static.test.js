@@ -35,6 +35,8 @@ test('Client keeps the built-in Workspace browser and has no grouping UI', () =>
   assert.doesNotMatch(client, /document\.addEventListener|decorationCss|createOrderController|collapsedGroupIds|assignments|groups/)
   assert.match(client, /new MutationObserver\(/)
   assert.match(client, /data-sidebar-workspace-header/)
+  // The status table is not a hard inject: it is a plain property before DSH
+  // 0.3.0-rc.1, where a hard inject would keep the fiber pending forever.
   assert.match(client, /inject:\s*\['slots', 'remote', 'locale', 'contextMenus', 'workspaces', 'sessions', 'uiSession'\]/)
   assert.match(client, /inject:\s*\['remote\.workspaceImprove'\]/)
   // Startup is awaited: the Remote mount and the namespace fiber both belong to
@@ -67,7 +69,9 @@ test('collapsed Workspace badges subscribe to every public live state source', (
   assert.match(client, /status\?\.running === true/)
   assert.match(client, /status\?\.completionUnread === true/)
   assert.match(client, /wi-workspace-spin/)
-  assert.match(client, /ctx\.uiSession\.sessionStatus\.subscribe\(updateStyle\)/)
+  assert.match(client, /source\.subscribe\(updateStyle\)/)
+  assert.match(client, /ctx\.get\('uiSession\.sessionStatus'\)/)
+  assert.match(client, /inject: \['uiSession\.sessionStatus'\]/)
   assert.match(client, /ctx\.sessions\.list\.subscribe\(updateStyle\)/)
   assert.match(client, /ctx\.workspaces\.list\.subscribe\(updateStyle\)/)
   assert.match(client, /store\.subscribe\(updateStyle\)/)
@@ -102,7 +106,7 @@ test('Client uses only verified theme tokens', () => {
 })
 
 test('release metadata and storage contain no grouping or destructive behavior', () => {
-  assert.equal(manifest.version, '2.0.1')
+  assert.equal(manifest.version, '2.0.2')
   assert.ok(!manifest.keywords.includes('groups'))
   assert.ok(!manifest.files.includes('order.js'))
   assert.doesNotMatch(host, /workspaceRegistry|activation\.json|writeFileSync|clientModules\.graph|syncWorkspaceOrder/)

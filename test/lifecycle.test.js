@@ -85,6 +85,12 @@ function createHarness(options = {}) {
   const statuses = options.statuses || new Map([['s1', { running: false, completionUnread: true }]])
   const subscribe = () => () => {}
   const state = { version: 2, deferredSessionIds: options.deferred || [] }
+  // DSH 0.3.0-rc.1 and later publish the status table as the nested Cordis
+  // service `uiSession.sessionStatus`: reading it without injecting it throws,
+  // and it may still be loading when the plugin installs.
+  const nested = options.nestedStatus === true ? { getSnapshot: () => statuses, subscribe } : undefined
+  const nestedActive = options.nestedStatus === true && options.statusActive === true
+  let waitingStatus
   const host = {
     getState: async () => {
       if (options.hostFails === true) throw new Error('Host unavailable')
@@ -93,6 +99,7 @@ function createHarness(options = {}) {
     setSessionDeferred: async () => ({ ok: true, value: state }),
   }
   const ctx = {
+    get: name => (name === 'uiSession.sessionStatus' && nestedActive ? nested : undefined),
     locale: { register: () => () => {}, bind: () => key => key },
     slots: {
       inject(name, produce) {
@@ -124,13 +131,22 @@ function createHarness(options = {}) {
     },
     plugin(definition) {
       events.push('plugin')
+      const childCtx = {
+        get: name => (name === 'uiSession.sessionStatus' ? nested : host),
+        plugin: child => ctx.plugin(child),
+      }
       const fiber = {
         disposed: false,
-        async await() { await definition.apply({ get: () => host }) },
+        async await() { await definition.apply(childCtx) },
         async dispose() {
           fiber.disposed = true
           events.push('fiber:dispose')
         },
+      }
+      // A fiber that waits for a service applies once that service is active;
+      // the plugin never awaits such a fiber.
+      if (definition.inject?.includes('uiSession.sessionStatus') === true) {
+        waitingStatus = () => definition.apply(childCtx)
       }
       return fiber
     },
@@ -141,13 +157,16 @@ function createHarness(options = {}) {
       },
     },
     sessions: { list: { getSnapshot: () => ({ byId: { s1: { id: 's1' } } }), subscribe } },
-    uiSession: { sessionStatus: { getSnapshot: () => statuses, subscribe } },
+    uiSession: options.nestedStatus === true
+      ? { get sessionStatus() { throw new Error('cannot get property "uiSession.sessionStatus" without inject') } }
+      : { sessionStatus: { getSnapshot: () => statuses, subscribe } },
   }
   return {
     ctx,
     events,
     slots,
     notifications,
+    activateStatus() { waitingStatus?.() },
     async unload() {
       for (const dispose of [...effects].reverse()) await dispose()
     },
@@ -167,6 +186,31 @@ test('apply waits for the Remote mount and the namespace fiber before it resolve
   assert.match(style.textContent, /:has\(\.wi-session-completed\)/);
   assert.match(style.textContent, /--dsw-alias-state-success-primary/)
   assert.match(style.textContent, /data-row-key="workspace:w1"\]\[aria-expanded="false"\]/)
+})
+
+test('a nested sessionStatus service is attached once it becomes active', async () => {
+  const { plugin, style } = loadClient()
+  const harness = createHarness({ nestedStatus: true })
+  await plugin.apply(harness.ctx)
+
+  // The service is still loading: the row decorations exist, a folded badge
+  // cannot, and nothing failed.
+  assert.match(style.textContent, /:has\(\.wi-session-completed\)/)
+  assert.doesNotMatch(style.textContent, /data-row-key="workspace:w1"\]\[aria-expanded="false"\]/)
+  assert.equal(harness.notifications.length, 0)
+
+  harness.activateStatus()
+  assert.match(style.textContent, /--dsw-alias-state-success-primary/)
+  assert.match(style.textContent, /data-row-key="workspace:w1"\]\[aria-expanded="false"\]/)
+})
+
+test('an already active nested sessionStatus service is attached directly', async () => {
+  const { plugin, style } = loadClient()
+  const harness = createHarness({ nestedStatus: true, statusActive: true })
+  await plugin.apply(harness.ctx)
+
+  assert.match(style.textContent, /data-row-key="workspace:w1"\]\[aria-expanded="false"\]/)
+  assert.equal(harness.notifications.length, 0)
 })
 
 test('a refused menu contribution no longer takes the row markers down', async () => {

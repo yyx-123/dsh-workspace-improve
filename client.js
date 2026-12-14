@@ -285,18 +285,21 @@ window.__ModuleLoader__.load({
     }
 
     // Only Sessions the browser renders as its own rows may raise a badge.
-    // A subagent child has no row of its own, and its completion flag is only
-    // cleared by becoming the main view, so counting one would pin a stale
-    // badge to its Workspace for good (background reviews do this constantly).
+    // A subagent child or a side conversation has no row of its own, and its
+    // completion flag is only cleared by becoming the main view, so counting
+    // one would pin a stale badge to its Workspace for good (background
+    // reviews do this constantly). A rewind child does own a row.
     function rowSessionIds(workspace, byId, archived) {
       return (workspace.sessionIds || []).filter(id => {
         const session = byId[id]
-        return session !== undefined && !session.blank && session.origin !== 'subagent' && !archived.has(id)
+        return session !== undefined && !session.blank
+          && session.origin !== 'subagent' && session.origin !== 'side' && !archived.has(id)
       })
     }
 
     // A completion belongs to the Session's own main Agent, never to one of its
-    // subagents. Require an explicit stop: an unknown running state is not done.
+    // subagents or side conversations. Require an explicit stop: an unknown
+    // running state is not done.
     function isMainAgentCompletion(status) {
       return status?.running === false && !status?.pendingInteraction && status?.completionUnread === true
     }
@@ -361,7 +364,7 @@ window.__ModuleLoader__.load({
       const status = useSessionStatus(snapshot => snapshot.get(sessionId))
       const deferred = store.getSnapshot().deferredSessionIds.includes(sessionId)
       const session = sessionSnapshot.byId[sessionId]
-      const mainAgent = session !== undefined && session.origin !== 'subagent'
+      const mainAgent = session !== undefined && session.origin !== 'subagent' && session.origin !== 'side'
       const running = mainAgent && status?.running === true
       const completed = mainAgent && isMainAgentCompletion(status)
       return h('span', {
@@ -614,6 +617,9 @@ window.__ModuleLoader__.load({
     }
 
     return {
+      // `uiSession.sessionStatus` is deliberately absent: it is a plain property
+      // before DSH 0.3.0-rc.1, so a hard inject would keep this fiber pending
+      // forever there. The namespace fiber attaches to it either way.
       inject: ['slots', 'remote', 'locale', 'contextMenus', 'workspaces', 'sessions', 'uiSession'],
       // Installing has to finish before this fiber counts as loaded. The Remote
       // mount and the namespace fiber both belong to it, so a fire-and-forget
@@ -767,25 +773,54 @@ window.__ModuleLoader__.load({
                 locale: NS, inject: () => ({ store, sessionList: ctx.sessions.list }),
               }, SessionDecoration))
 
+              // The Session status table is a plain property of `uiSession` before
+              // DSH 0.3.0-rc.1 and a nested Cordis service since: a hard inject
+              // would keep this fiber pending forever on 0.2.x, and a direct read
+              // throws on 0.3.x without one. Take the service when it is already
+              // active, the property when it exists, and otherwise wait for the
+              // service with a child fiber that this namespace fiber disposes.
+              let statusSource
+              const NO_STATUS = new Map()
               const updateStyle = () => {
                 if (unloaded) return
                 badges = workspaceStatusCss(
                   ctx.workspaces.list.getSnapshot(),
                   ctx.sessions.list.getSnapshot(),
                   store.getSnapshot().deferredSessionIds,
-                  ctx.uiSession.sessionStatus.getSnapshot(),
+                  statusSource === undefined ? NO_STATUS : statusSource.getSnapshot(),
                   colorValue(prefs.getSnapshot().completedColor),
                   prefs.getSnapshot().runningAnimation !== false,
                 )
                 paint()
+              }
+              const attachStatus = source => {
+                if (unloaded || source === undefined) return
+                statusSource = source
+                localDisposers.push(source.subscribe(updateStyle))
+                updateStyle()
               }
               refreshBadges = updateStyle
               localDisposers.push(
                 store.subscribe(updateStyle),
                 ctx.workspaces.list.subscribe(updateStyle),
                 ctx.sessions.list.subscribe(updateStyle),
-                ctx.uiSession.sessionStatus.subscribe(updateStyle),
               )
+              const activeStatus = ctx.get('uiSession.sessionStatus')
+              if (activeStatus !== undefined) {
+                attachStatus(activeStatus)
+              } else {
+                let propertyStatus
+                try { propertyStatus = ctx.uiSession.sessionStatus } catch { propertyStatus = undefined }
+                if (propertyStatus !== undefined) {
+                  attachStatus(propertyStatus)
+                } else {
+                  remoteCtx.plugin({
+                    name: 'workspace-improve:session-status',
+                    inject: ['uiSession.sessionStatus'],
+                    apply(statusCtx) { attachStatus(statusCtx.get('uiSession.sessionStatus')) },
+                  })
+                }
+              }
               updateStyle()
             },
           })
